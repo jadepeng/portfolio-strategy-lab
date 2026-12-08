@@ -173,6 +173,10 @@ python -m pytest tests -q
 python scripts/serve_dashboard.py
 ```
 
+## 行业轮动研究（未启用实盘）
+
+新增可选 A 股行业轮动候选策略：在原五资产模型之上，以红利战术仓为预算，结合行业绝对趋势、相对红利动量及现金门槛，比较白酒、医药等行业的独立修复机会。详见 [研究接口与数据要求](docs/SECTOR_ROTATION.md)。生产决策仍使用原策略。
+
 ## 📄 开源许可证
 
 本项目基于 [MIT License](LICENSE) 开源发布。保留所有权利。  
