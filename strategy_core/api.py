@@ -15,7 +15,12 @@ from .us_snapshot import load_us_prices, load_us_open
 from .intraday import StopConfig, IntradayStopEngine, normalize_bars, stop_line
 from .allocation import clip_weekly_risk_additions
 
+from .sector_rotation import (SectorRotationConfig, build_sector_rotation_signals,
+                              replay_sector_rotation, build_china_sector_research)
+
 __all__ = [
+    "SectorRotationConfig", "build_sector_rotation_signals",
+    "replay_sector_rotation", "build_china_sector_research",
     "ChinaPortfolioConfig", "USPortfolioConfig", "PublicRuleConfig",
     "build_china_portfolio_weekly", "build_us_portfolio",
     "run_advisory_cn", "run_advisory_us", "evaluate_china_rule_blend", "evaluate_us_rule_blend",
