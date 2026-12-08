@@ -81,3 +81,19 @@ def test_weak_sector_exit_ignores_deadband():
     assert ledger.held_liquor.iloc[-2] > 0
     assert ledger.held_liquor.iloc[-1] == 0
     assert bool(ledger.risk_priority_exit.iloc[-1])
+
+def test_broad_panic_gate_distinguishes_growth_crowding():
+    p, b = fixture()
+    b["market_regime"] = "震荡或修复"
+    b.loc[b.index[-2], ["market_warning", "market_regime"]] = [True, "顶部量价背离"]
+    b.loc[b.index[-1], "market_regime"] = "恐慌放量下跌"
+    strict = build_sector_rotation_signals(p, b, ("liquor",))
+    broad = build_sector_rotation_signals(p, b, ("liquor",),
+                        SectorRotationConfig(warning_mode="broad_panic_only"))
+    assert strict.target_liquor.iloc[-2] == 0
+    assert broad.target_liquor.iloc[-2] == pytest.approx(.20)
+    assert broad.target_liquor.iloc[-1] == 0
+    assert strict.target_liquor.iloc[-1] == 0
+    with pytest.raises(ValueError, match="regime"):
+        build_sector_rotation_signals(p, b.drop(columns="market_regime"), ("liquor",),
+                        SectorRotationConfig(warning_mode="broad_panic_only"))

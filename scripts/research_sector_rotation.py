@@ -98,6 +98,7 @@ def main():
         scenarios = {"shorter": replace(cfg, fast_weeks=3, slow_weeks=10),
                      "longer": replace(cfg, fast_weeks=6, slow_weeks=16),
                      "lower_cap": replace(cfg, sector_cap=.10),
+                     "broad_panic_only": replace(cfg, warning_mode="broad_panic_only"),
                      "double_fee": replace(cfg, equity_fee=cfg.equity_fee*2, defensive_fee=cfg.defensive_fee*2, money_fee=cfg.money_fee*2)}
         report["sensitivity"] = {}
         for name, scenario in scenarios.items():

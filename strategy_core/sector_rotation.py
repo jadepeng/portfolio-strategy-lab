@@ -21,6 +21,7 @@ class SectorRotationConfig:
     sector_cap: float = .20
     relative_margin: float = .02
     exit_to_cash: bool = True
+    warning_mode: str = "all_warnings"
     execution_deadband: float = .15
     urgent_cut: float = .04
     equity_fee: float = .0015
@@ -28,6 +29,8 @@ class SectorRotationConfig:
     money_fee: float = .0001
 
     def validate(self):
+        if self.warning_mode not in ("all_warnings", "broad_panic_only"):
+            raise ValueError("invalid warning mode")
         if not 2 <= self.fast_weeks < self.slow_weeks:
             raise ValueError("invalid lookbacks")
         for name in ("dividend_floor", "sector_cap", "relative_margin",
@@ -88,6 +91,10 @@ def build_sector_rotation_signals(prices, base, sectors,
         raise ValueError("explicit market_warning flag required")
     if not base.market_warning.isin([True, False]).all():
         raise ValueError("market_warning must be boolean")
+    if cfg.warning_mode == "broad_panic_only" and ("market_regime" not in base or base.market_regime.isna().any()):
+        raise ValueError("explicit broad market regime required")
+    panic = (base.market_regime.eq("恐慌放量下跌") if "market_regime" in base
+             else pd.Series(False, index=base.index))
     out = base.copy()
     for key in keys:
         out["target_" + key] = 0.
@@ -115,7 +122,7 @@ def build_sector_rotation_signals(prices, base, sectors,
     for i, date in enumerate(prices.index):
         budget = min(cfg.sector_cap, max(0., float(base.target_red.iloc[i]) - cfg.dividend_floor))
         candidates = [k for k in keys if bool(eligible[k].iloc[i])]
-        warning = bool(base.market_warning.iloc[i])
+        warning = bool(panic.iloc[i]) or (cfg.warning_mode == "all_warnings" and bool(base.market_warning.iloc[i]))
         if warning or budget <= 1e-12 or not candidates:
             winner = None
             if cfg.exit_to_cash and budget > 0 and bool(red_weak.iloc[i]):

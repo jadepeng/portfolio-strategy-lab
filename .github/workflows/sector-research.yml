@@ -1,0 +1,37 @@
+name: Sector rotation public-data research
+on:
+  workflow_dispatch:
+  push:
+    branches: ['research/sector-rotation-overlay']
+    paths:
+      - '.github/workflows/sector-research.yml'
+      - 'scripts/fetch_sector_research_data.py'
+      - 'scripts/research_sector_rotation.py'
+      - 'strategy_core/sector_rotation.py'
+permissions:
+  contents: read
+jobs:
+  public-data-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install research data providers
+        run: python -m pip install -r requirements.txt 'efinance>=0.5.9,<0.6' 'exchange-calendars>=4.11,<5'
+      - name: Download and validate real adjusted OHLC and market tape
+        run: python -m scripts.fetch_sector_research_data --start 2020-01-06 --out /tmp/sector-input
+      - name: Fixed holdout and sensitivity comparison
+        run: |
+          python -m scripts.research_sector_rotation --closes /tmp/sector-input/closes.csv --opens /tmp/sector-input/opens.csv --market /tmp/sector-input/market.csv --us /tmp/sector-input/us.csv --manifest /tmp/sector-input/manifest.json --sectors liquor healthcare bank --holdout-start 2025-01-01 --sensitivity --out /tmp/sector-results
+      - name: Upload research metrics and provenance only
+        uses: actions/upload-artifact@v4
+        with:
+          name: sector-research-metrics
+          path: |
+            /tmp/sector-results/metrics.json
+            /tmp/sector-input/manifest.json
+          if-no-files-found: error
