@@ -32,7 +32,7 @@
 
 ```bash
 python -m scripts.research_sector_rotation --closes closes.csv --opens opens.csv \
-  --sectors liquor healthcare --out research_outputs/sector_rotation
+  --sectors liquor healthcare --holdout-start 2025-01-01 --out research_outputs/sector_rotation
 python -m pytest tests/test_sector_rotation.py -q
 ```
 
@@ -43,3 +43,25 @@ python -m pytest tests/test_sector_rotation.py -q
 研究回放尚未纳入日内止损、T+1、涨跌停、停牌、流动性与整手约束，
 不能直接作为实盘交易票据来源。生产启用必须另行扩展资产注册、
 数据门控、盘中风控、决策票据、持仓账本和 Web 展示，并做全量回归。
+
+## 公开行情与固定留出验证
+
+```bash
+python -m pip install -r requirements-open-source.txt
+python -m scripts.fetch_sector_research_data --start 2020-01-06 --out market_data/sector_research
+python -m scripts.research_sector_rotation --closes market_data/sector_research/closes.csv --opens market_data/sector_research/opens.csv --market market_data/sector_research/market.csv --us market_data/sector_research/us.csv --manifest market_data/sector_research/manifest.json --sectors liquor healthcare bank --holdout-start 2025-01-01 --sensitivity --out research_outputs/sector_rotation
+```
+
+默认候选 ETF 为白酒 512690.SH、医疗 512170.SH、银行 512800.SH，可重复传入
+`--sector key=code` 覆盖，须自行核对标的与费用。下载器独立于生产资产注册表，
+复用 efinance / Eastmoney 与 Yahoo Finance，按已验证交易日历严格校验日线，
+取完整周首日开盘和末日收盘；缺任意预期交易日即拒绝输出，不填充、不跳过停牌。
+按最晚资产历史起点截取共同可交易完整周（因此不保证从指定日期开始）。
+行情文件记录来源、共同区间、复权方式和 SHA-256 校验和；前复权历史并非点时归档。
+
+留出日期须事先确定，至少 52 周前置历史与 13 周留出期。默认参数固定，
+不使用留出数据挑选参数；留出区间沿用历史持仓和信号，计入第一周收益，
+年度收益采用上一年末净值为基准。报告 Calmar、零无风险利率 Sharpe、费用、
+换手和年度收益。敏感性情景包含短/长窗口、较低上限、双倍费用，
+每一情景与同费用基线对照。留出结果属于回顾性伪样本外检验，
+并非真正前瞻验证，也未实现滚动训练选参。若源数据不可用则不会生成新回测。
